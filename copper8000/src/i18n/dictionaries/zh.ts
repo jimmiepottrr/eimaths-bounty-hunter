@@ -143,7 +143,7 @@ export const zh: Dict = {
   'company.tagline': '一站式再生金属收购 — 铜 · 黄铜 · 铝',
   'company.aboutTitle': '关于我们',
   'company.aboutBody':
-    'Copper 8000 有限公司从事再生废金属收购超过 15 年，涵盖铜、黄铜和铝，服务全国的工厂、承包商及废品回收商。主仓库及收购站位于北榄府邦丕，配备经认证的地磅，收购价格参照国际市场行情，每个工作日更新。',
+    'Copper 8000 有限公司从事再生废金属收购超过 15 年，涵盖铜、黄铜和铝，服务全国的工厂、承包商及废品回收商。主仓库及收购站位于曼谷巴威区安努 65 巷，配备经认证的地磅，收购价格参照国际市场行情，每个工作日更新。',
   'company.visionTitle': '愿景',
   'company.visionBody':
     '成为泰国最透明的再生金属收购商 — 价格公道、称重精准、按时付款，并推动循环经济的可持续发展。',
@@ -165,11 +165,11 @@ export const zh: Dict = {
   'company.ctaBody': '立即注册 — 审核通过后即可在线预订价格',
 
   'contact.addressLabel': '地址',
-  'contact.addressValue': '泰国北榄府邦丕县邦冲区\n邦纳-达叻公路 18 公里处 888/88 号\n邮编 10540',
+  'contact.addressValue': '泰国曼谷巴威区\n安努 65 巷 15-4 支巷 3 号\n邮编 10250',
   'contact.phoneLabel': '电话',
   'contact.emailLabel': '电子邮箱',
   'contact.hoursLabel': '营业时间',
-  'contact.hoursValue': '周一至周六 8:00–17:30\n（周日及法定节假日休息）',
+  'contact.hoursValue': '周一至周六 8:30–17:00\n（周日及法定节假日休息）',
   'contact.openMaps': '在 Google 地图中打开',
   'contact.mapTitle': 'Copper 8000 有限公司地图',
   'contact.mapCaption': 'Google 地图 —',
