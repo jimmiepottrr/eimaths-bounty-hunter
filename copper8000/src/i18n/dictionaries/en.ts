@@ -145,7 +145,7 @@ export const en: Dict = {
   'company.tagline': 'Full-service recycled-metal buyer — Copper · Brass · Aluminium',
   'company.aboutTitle': 'About Us',
   'company.aboutBody':
-    'Copper 8000 Co., Ltd. has been buying recycled scrap metal — copper, brass and aluminium — for over 15 years, serving factories, contractors and scrap dealers nationwide. Our main warehouse and buying station is located in Bang Phli, Samut Prakan, equipped with certified scales, and our buying prices are benchmarked to world markets and updated every business day.',
+    'Copper 8000 Co., Ltd. has been buying recycled scrap metal — copper, brass and aluminium — for over 15 years, serving factories, contractors and scrap dealers nationwide. Our main warehouse and buying station is located on Soi On Nut 65, Prawet, Bangkok, equipped with certified scales, and our buying prices are benchmarked to world markets and updated every business day.',
   'company.visionTitle': 'Our Vision',
   'company.visionBody':
     'To be the most transparent recycled-metal buyer in Thailand — fair prices, accurate weighing, on-time payment, and a driving force in the circular economy.',
@@ -168,11 +168,11 @@ export const en: Dict = {
 
   'contact.addressLabel': 'Address',
   'contact.addressValue':
-    '888/88 Moo 8, Bangna-Trad Rd. km.18\nBang Chalong, Bang Phli\nSamut Prakan 10540, Thailand',
+    '3 Soi On Nut 65 Yaek 15-4\nPrawet, Bangkok 10250\nThailand',
   'contact.phoneLabel': 'Phone',
   'contact.emailLabel': 'Email',
   'contact.hoursLabel': 'Business hours',
-  'contact.hoursValue': 'Mon–Sat 8:00–17:30\n(closed Sundays and public holidays)',
+  'contact.hoursValue': 'Mon–Sat 8:30–17:00\n(closed Sundays and public holidays)',
   'contact.openMaps': 'Open in Google Maps',
   'contact.mapTitle': 'Map of Copper 8000 Co., Ltd.',
   'contact.mapCaption': 'Google Maps —',
