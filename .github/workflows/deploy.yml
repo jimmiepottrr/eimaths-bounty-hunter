@@ -39,29 +39,40 @@ jobs:
       - name: Add SPA fallback
         run: cp dist/index.html dist/404.html
 
-      # ---- Copper 8000 (webapp จองซื้อโลหะ) → เสิร์ฟที่ /eimaths-bounty-hunter/copper8000/ ----
-      - name: Install copper8000 dependencies
-        run: npm ci
-        working-directory: copper8000
-
-      - name: Build copper8000
-        run: npm run build
-        working-directory: copper8000
-        env:
-          # secrets แยกชุดจากเกม — ยังไม่ตั้ง = เว็บรันโหมดสาธิต (mock) อัตโนมัติ
-          VITE_API_BASE: ${{ secrets.COPPER_VITE_API_BASE }}
-          VITE_API_KEY: ${{ secrets.COPPER_VITE_API_KEY }}
-
-      - name: Merge copper8000 into dist
+      # ---- Copper 8000: ใช้ VPS อย่างเดียว (https://copper8000.com) ----
+      # GitHub Pages ไม่เสิร์ฟเว็บ copper8000 แล้ว (เดิมเป็นตัวสาธิต ข้อมูลไม่เชื่อมเว็บจริง ทำให้สับสน)
+      # วางหน้าเด้งไว้แทน: ลิงก์เก่า /eimaths-bounty-hunter/copper8000/<หน้า> → https://copper8000.com/<หน้า>
+      # (รองรับลิงก์ยุค #/ เก่าด้วย) — เกม eiMaths ที่อยู่ส่วนอื่นของ GitHub Pages ไม่ถูกแตะ
+      - name: Redirect copper8000 to copper8000.com
         run: |
-          mkdir -p dist/copper8000
-          cp -r copper8000/dist/. dist/copper8000/
-          # BrowserRouter (URL จริง): GitHub Pages เสิร์ฟไฟล์ตาม path ตรงๆ ถ้าไม่มีไฟล์จะตกไป
-          # ROOT 404.html (=เกม) ทำให้ deep-link/refresh หน้า copper8000 พัง — จึงวาง index.html
-          # ของ copper8000 ไว้ทุก route ให้เสิร์ฟ SPA (200) แล้ว router จัดการหน้าเองฝั่ง client.
-          for route in products company contact login agent-login signup profile booking-report agent admin; do
-            mkdir -p "dist/copper8000/$route"
-            cp copper8000/dist/index.html "dist/copper8000/$route/index.html"
+          for route in "" products company contact login agent-login signup profile booking-report agent admin; do
+            dir="dist/copper8000${route:+/$route}"
+            target="https://copper8000.com/${route}"
+            mkdir -p "$dir"
+            cat > "$dir/index.html" <<HTML
+          <!doctype html>
+          <html lang="th">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>คอปเปอร์ 8000 ย้ายไปที่ copper8000.com</title>
+          <meta name="robots" content="noindex">
+          <link rel="canonical" href="${target}">
+          <meta http-equiv="refresh" content="0; url=${target}">
+          <script>
+          (function () {
+            var p = location.pathname.replace(/^.*\/copper8000\/?/, '').replace(/\/\$/, '');
+            var h = location.hash;
+            if (h.indexOf('#/') === 0) { p = h.slice(2).replace(/\/\$/, ''); h = ''; }
+            location.replace('https://copper8000.com/' + p + location.search + h);
+          })();
+          </script>
+          </head>
+          <body style="font-family:sans-serif;text-align:center;padding:48px 16px">
+          <p>เว็บไซต์คอปเปอร์ 8000 ย้ายไปที่ <a href="${target}">copper8000.com</a></p>
+          </body>
+          </html>
+          HTML
           done
 
       - name: Publish to gh-pages
