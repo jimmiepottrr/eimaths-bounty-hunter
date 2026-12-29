@@ -13,5 +13,8 @@ export const API_KEY: string =
 
 export const REQUEST_TIMEOUT_MS = 15000;
 
-export const isApiConfigured = () =>
-  !API_BASE.startsWith('REPLACE_WITH') && !API_KEY.startsWith('REPLACE_WITH');
+/**
+ * โหมดสาธิต = ไม่ได้ตั้ง API · ต้องเขียนเป็นค่าคงที่แบบนี้เท่านั้น เพื่อให้ตอน build เว็บจริง
+ * ตัวแพ็กไฟล์ตัดบัญชี/รหัสผ่าน/ข้อมูลตัวอย่างทิ้งทั้งหมด (ห้ามเปลี่ยนเป็นฟังก์ชัน)
+ */
+export const IS_DEMO = !(import.meta.env.VITE_API_BASE && import.meta.env.VITE_API_KEY);

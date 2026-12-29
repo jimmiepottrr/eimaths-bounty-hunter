@@ -3,12 +3,12 @@
  * ยังไม่ตั้ง = โหมดสาธิต (mock ใน localStorage) เว็บใช้งานได้ทันทีตั้งแต่วันแรก
  */
 
-import { isApiConfigured } from '../config';
+import { IS_DEMO } from '../config';
 import { httpAdapter, setAuthErrorHandler as setHttpAuthErrorHandler } from './httpAdapter';
 import { mockAdapter } from './mockAdapter';
 import type { DataService } from './types';
 
-export const IS_DEMO = !isApiConfigured();
+export { IS_DEMO };
 
 export const dataService: DataService = IS_DEMO ? mockAdapter : httpAdapter;
 
