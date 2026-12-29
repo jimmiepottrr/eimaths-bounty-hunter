@@ -4,6 +4,7 @@ import { LINE_ID, LINE_URL, PHONES } from '../contactInfo';
 import { dataService, IS_DEMO } from '../data/service';
 import { useT } from '../i18n';
 import { useAuth } from '../store';
+import { usePresence } from '../presence';
 import { syncThemeFromServer } from '../themeManager';
 import Announcement from './Announcement';
 import LanguagePicker from './LanguagePicker';
@@ -17,6 +18,8 @@ const Layout = () => {
   const location = useLocation();
   const [pendingCount, setPendingCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  usePresence(user?.id ?? null);
 
   // ธีมของเว็บ (แอดมินตั้ง) — sync จาก backend ครั้งเดียวตอนเปิดแอป
   useEffect(() => {

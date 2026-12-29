@@ -162,6 +162,13 @@ export class ApiError extends Error {
   }
 }
 
+/** คนที่เปิดเว็บอยู่ตอนนี้ (2 นาทีล่าสุด) — ไม่นับแอดมิน */
+export type OnlineNow = {
+  total: number;
+  guests: number; // คนนอก (ไม่ได้ล็อกอิน)
+  members: { id: number; name: string; role: 'user' | 'agent' }[];
+};
+
 // ---------- Service interface ----------
 
 export interface DataService {
@@ -278,4 +285,9 @@ export interface DataService {
   // ---- audit log ----
   /** บันทึกการใช้งาน (admin) — กรอง/แบ่งหน้าได้ */
   listAudit(query?: AuditQuery): Promise<AuditResult>;
+  // ---- คนออนไลน์ ----
+  /** แจ้งว่าเบราว์เซอร์นี้ยังเปิดเว็บอยู่ (ทุกคน ไม่ต้องล็อกอิน) */
+  heartbeat(visitor_id: string): Promise<void>;
+  /** ใครออนไลน์อยู่บ้าง (admin) */
+  onlineNow(): Promise<OnlineNow>;
 }

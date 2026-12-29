@@ -2186,3 +2186,57 @@ a.userbox:hover .name {
   margin-top: 14px;
   font-size: calc(13px * var(--fs));
 }
+
+/* ---------- คนออนไลน์ (แอดมิน) ---------- */
+.online-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #2f9e44;
+}
+
+.online-counts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.online-counts > div {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.online-counts strong {
+  display: block;
+  font-size: calc(30px * var(--fs));
+  color: var(--copper-dark);
+}
+
+.online-members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.online-members li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.online-note {
+  font-size: calc(13px * var(--fs));
+  color: var(--ink-soft);
+}
+
+.map-name {
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--copper-dark);
+}

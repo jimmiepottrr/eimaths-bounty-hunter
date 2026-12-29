@@ -441,9 +441,9 @@ test('หน้าแรก: ข้อความแนะนำโชว์ต
   await expect(page.getByRole('heading', { name: 'ทองแดง', exact: true })).toBeVisible();
 });
 
-test('ติดต่อบริษัท: ที่อยู่/เวลาทำการจริง + แผนที่หมุดจริง (อ้างรหัสสถานที่ ไม่ใช้คำค้น)', async ({ page }) => {
+test('ติดต่อบริษัท: ที่อยู่/เวลาทำการจริง + แผนที่ปักพิกัดอ่อนนุช 65 ชื่อ Copper 8000', async ({ page }) => {
   // เทสไม่พึ่ง Google — ตรวจแค่ว่าเว็บเราชี้ไปหมุดที่ถูกต้อง
-  await page.route('https://www.google.com/maps/embed**', (route) =>
+  await page.route('https://maps.google.com/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>map stub</title>' }),
   );
   await page.goto('/contact');
@@ -453,14 +453,11 @@ test('ติดต่อบริษัท: ที่อยู่/เวลา�
   await expect(page.getByText('3 ซอยอ่อนนุช 65 แยก 15-4')).toBeVisible();
   await expect(page.getByText('กรุงเทพมหานคร 10250')).toBeVisible();
   await expect(page.getByText('จันทร์–เสาร์ 8:30–17:00 น.')).toBeVisible();
-  // แผนที่ฝัง: ต้องอ้างรหัสสถานที่ของหมุดจริง — ห้ามกลับไปใช้คำค้น (#49 คำค้นเคยเจอร้านอื่น)
+  // แผนที่: ปักด้วยพิกัดจริงที่อ่อนนุช 65 — ห้ามกลับไปใช้คำค้นชื่อ (#49 เคยเจอร้านอื่น) · ขึ้นชื่อ Copper 8000
+  await expect(page.locator('.map-name')).toContainText('Copper 8000 · ซอยอ่อนนุช 65');
   const map = page.locator('iframe.map-frame');
   await expect(map).toBeVisible();
-  const src = (await map.getAttribute('src')) ?? '';
-  expect(src).toContain('https://www.google.com/maps/embed?pb=');
-  expect(src).toContain('0x311d6100315b52ad%3A0xd7db264c036188de');
-  expect(src).not.toMatch(/[?&]q=|output=embed/);
-  // ปุ่ม "เปิดใน Google Maps" + ลิงก์ใต้แผนที่ → ลิงก์แชร์ของหมุดจริง
-  await expect(page.locator('a[href="https://maps.app.goo.gl/KdLVvDupNC3RDJZc6"]')).toHaveCount(2);
+  expect(await map.getAttribute('src')).toContain('q=13.730819%2C100.6751849');
+  await expect(page.locator('a[href="https://www.google.com/maps/search/?api=1&query=13.730819%2C100.6751849"]')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'เปิดใน Google Maps' })).toBeVisible();
 });

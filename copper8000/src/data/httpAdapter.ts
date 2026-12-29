@@ -18,6 +18,7 @@ import {
   type Booking,
   type DataService,
   type LanguageInfo,
+  type OnlineNow,
   type Product,
   type User,
 } from './types';
@@ -350,5 +351,14 @@ export const httpAdapter: DataService = {
       per_page: res.per_page ?? 50,
       actions: res.actions ?? [],
     };
+  },
+
+  async heartbeat(visitor_id): Promise<void> {
+    await request('/presence.php', { method: 'POST', body: { visitor_id } });
+  },
+
+  async onlineNow(): Promise<OnlineNow> {
+    const res = await request<{ online: OnlineNow }>('/presence.php');
+    return res.online;
   },
 };

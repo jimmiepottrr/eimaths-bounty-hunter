@@ -19,6 +19,7 @@ import {
   type DataService,
   type LanguageInfo,
   type Material,
+  type OnlineNow,
   type Product,
   type Unit,
   type User,
@@ -219,6 +220,17 @@ const agentStats = (db: Db, agentId: number): { customer_count: number; confirme
     .filter((b) => b.status === 'confirmed' && memberIds.includes(b.user_id))
     .reduce((s, b) => s + b.total_estimate, 0);
   return { customer_count: memberIds.length, confirmed_total };
+};
+
+const ONLINE_KEY = 'copper8000_online';
+const ONLINE_WINDOW_MS = 120_000;
+
+const loadOnline = (): Record<string, { user_id: number | null; at: number }> => {
+  try {
+    return JSON.parse(localStorage.getItem(ONLINE_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
 };
 
 export const mockAdapter: DataService = {
@@ -896,5 +908,23 @@ export const mockAdapter: DataService = {
       per_page: perPage,
       actions,
     };
+  },
+
+  // โหมดสาธิต: เห็นเฉพาะคนที่ใช้เบราว์เซอร์เดียวกัน (เก็บแยกจาก db หลัก กันเขียนทับกัน)
+  async heartbeat(visitor_id): Promise<void> {
+    const db = loadDb();
+    const all = loadOnline();
+    all[visitor_id] = { user_id: (authToken && db.sessions[authToken]) || null, at: Date.now() };
+    localStorage.setItem(ONLINE_KEY, JSON.stringify(all));
+  },
+
+  async onlineNow(): Promise<OnlineNow> {
+    const db = loadDb();
+    requireAdmin(db);
+    const live = Object.values(loadOnline()).filter((v) => Date.now() - v.at <= ONLINE_WINDOW_MS);
+    const ids = new Set(live.map((v) => v.user_id));
+    const members = db.users.flatMap((u) => (ids.has(u.id) && u.role !== 'admin' ? [{ id: u.id, name: u.name, role: u.role }] : []));
+    const guests = live.filter((v) => v.user_id === null).length;
+    return { total: guests + members.length, guests, members };
   },
 };

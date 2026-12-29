@@ -120,3 +120,12 @@ INSERT INTO products (material, name_th, name_en, price_per_kg, prev_price_per_k
 ('aluminium', 'อลูมิเนียมหนา',          'Heavy Aluminium',    62,  61,  63,  60, 6),
 ('aluminium', 'อลูมิเนียมฉาก / เส้น',   'Aluminium Profile',  55,  55,  56,  54, 7),
 ('aluminium', 'กระป๋องอลูมิเนียม',      'Aluminium Cans',     38,  39,  40,  37, 8);
+
+-- ตัวนับคนออนไลน์ (ดู migrate_presence.sql)
+CREATE TABLE IF NOT EXISTS online_visitors (
+  visitor_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  user_id INT NULL,
+  last_seen DATETIME NOT NULL,
+  INDEX idx_online_seen (last_seen),
+  CONSTRAINT fk_online_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

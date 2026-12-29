@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import { dataService } from '../data/service';
-import type { AgentSummary, AnnounceMode, AuditResult, Booking, LanguageInfo, Material, Product, User } from '../data/types';
+import type { AgentSummary, AnnounceMode, AuditResult, Booking, LanguageInfo, Material, OnlineNow, Product, User } from '../data/types';
 import { fmtBaht, fmtDate, fmtNumber } from '../format';
 import { DICT_TEMPLATE } from '../i18n/core';
 import { bookingProductName, productName, productSubName, useI18n } from '../i18n';
 import { applyTheme, currentTheme, type ThemeCode } from '../themeManager';
 
-type Tab = 'users' | 'agents' | 'credit' | 'bookings' | 'report' | 'products' | 'prices' | 'languages' | 'settings' | 'audit';
+type Tab = 'users' | 'agents' | 'credit' | 'bookings' | 'report' | 'products' | 'prices' | 'languages' | 'settings' | 'audit' | 'online';
 
 const PendingUsersTab = ({ onToast }: { onToast: (m: string) => void }) => {
   const { t } = useI18n();
@@ -1747,11 +1747,68 @@ const PendingSummary = ({
   );
 };
 
+// ---------- แท็บคนออนไลน์ — จำนวนโชว์บนเมนูตลอด กดเข้ามาดูรายชื่อ ----------
+const ONLINE_POLL_MS = 20_000;
+
+const OnlineTab = ({ online }: { online: OnlineNow | null }) => {
+  const { t } = useI18n();
+  if (!online) return <div className="empty-state">{t('admin.loading')}</div>;
+  return (
+    <div className="card online-card">
+      <div className="online-counts">
+        <div>
+          <strong>{fmtNumber(online.guests)}</strong>
+          <span>{t('adminOnline.guests')}</span>
+        </div>
+        <div>
+          <strong>{fmtNumber(online.members.length)}</strong>
+          <span>{t('adminOnline.members')}</span>
+        </div>
+      </div>
+      <h3>{t('adminOnline.memberList')}</h3>
+      {online.members.length === 0 ? (
+        <p className="online-note">{t('adminOnline.noMembers')}</p>
+      ) : (
+        <ul className="online-members">
+          {online.members.map((m) => (
+            <li key={m.id}>
+              {m.name}
+              {m.role === 'agent' && <span className="badge badge-confirmed">{t('auth.agentRole')}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="online-note">{t('adminOnline.note')}</p>
+    </div>
+  );
+};
+
 const AdminPage = () => {
   const { t } = useI18n();
   const [tab, setTab] = useState<Tab>('users');
   const [toast, setToast] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [online, setOnline] = useState<OnlineNow | null>(null);
+
+  // จำนวนคนออนไลน์บนเมนู — อัปเดตเองทุก 20 วินาที (โหลดไม่ได้ = ไม่โชว์ตัวเลข ไม่ค้างเลขเก่า)
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      if (document.visibilityState !== 'visible') return;
+      dataService
+        .onlineNow()
+        .then((o) => !cancelled && setOnline(o))
+        .catch(() => !cancelled && setOnline(null));
+    };
+    load();
+    const timer = window.setInterval(load, ONLINE_POLL_MS);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, []);
 
   // ทุก action ในแท็บ (อนุมัติ/ยืนยัน/ฯลฯ) เด้ง toast + รีเฟรชแผงรอดำเนินการ
   const notify = useCallback((message: string) => {
@@ -1775,6 +1832,11 @@ const AdminPage = () => {
       <PendingSummary refreshKey={refresh} onNavigate={setTab} />
 
       <div className="admin-tabs">
+        <button type="button" className={tab === 'online' ? 'active' : ''} onClick={() => setTab('online')}>
+          <span className="online-dot" aria-hidden="true" />
+          {t('admin.tabOnline')}
+          {online && ` (${fmtNumber(online.total)})`}
+        </button>
         <button type="button" className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>
           {t('admin.tabUsers')}
         </button>
@@ -1807,6 +1869,7 @@ const AdminPage = () => {
         </button>
       </div>
 
+      {tab === 'online' && <OnlineTab online={online} />}
       {tab === 'users' && <PendingUsersTab onToast={notify} />}
       {tab === 'agents' && <AgentsTab onToast={notify} />}
       {tab === 'credit' && <CreditTab onToast={notify} />}
