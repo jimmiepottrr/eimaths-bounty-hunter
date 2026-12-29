@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import { dataService } from '../data/service';
+import { announceFloatingContact } from '../components/FloatingContact';
 import type { AgentSummary, AnnounceMode, AuditResult, Booking, LanguageInfo, Material, OnlineNow, Product, User } from '../data/types';
 import { fmtBaht, fmtDate, fmtNumber } from '../format';
 import { DICT_TEMPLATE } from '../i18n/core';
@@ -1180,6 +1181,55 @@ const AnnouncementSettings = ({ onToast }: { onToast: (m: string) => void }) => 
 
 // ---------- แท็บตั้งค่า (ธีมสี + ข้อความประกาศ) ----------
 
+/** สวิตช์ปุ่ม LINE/โทรลอยมุมจอ — กดแล้วบันทึกทันที */
+const FloatingContactSettings = ({ onToast }: { onToast: (m: string) => void }) => {
+  const { t } = useI18n();
+  const [active, setActive] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    dataService
+      .getSettings()
+      .then((s) => setActive(s.floating_contact))
+      .catch((e) => onToast((e as Error).message));
+  }, [onToast]);
+
+  const toggle = async () => {
+    if (busy || active === null) return;
+    const next = !active;
+    setBusy(true);
+    try {
+      await dataService.setFloatingContact(next);
+      setActive(next);
+      announceFloatingContact(next);
+      onToast(t(next ? 'adminFloating.savedOn' : 'adminFloating.savedOff'));
+    } catch (e) {
+      onToast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>{t('adminFloating.title')}</h3>
+      <p className="online-note">{t('adminFloating.note')}</p>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={active === true}
+        aria-label={t('adminFloating.title')}
+        className="switch-row"
+        onClick={toggle}
+        disabled={busy || active === null}
+      >
+        <span className="switch-track" aria-hidden="true" />
+        {active !== null && t(active ? 'adminFloating.on' : 'adminFloating.off')}
+      </button>
+    </div>
+  );
+};
+
 const SettingsTab = ({ onToast }: { onToast: (m: string) => void }) => {
   const { t } = useI18n();
   const [theme, setThemeState] = useState<ThemeCode>(currentTheme());
@@ -1228,6 +1278,7 @@ const SettingsTab = ({ onToast }: { onToast: (m: string) => void }) => {
           ))}
         </div>
       </div>
+      <FloatingContactSettings onToast={onToast} />
       <AnnouncementSettings onToast={onToast} />
     </>
   );

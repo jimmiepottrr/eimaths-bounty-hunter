@@ -7,6 +7,7 @@ import { useAuth } from '../store';
 import { usePresence } from '../presence';
 import { syncThemeFromServer } from '../themeManager';
 import Announcement from './Announcement';
+import FloatingContact from './FloatingContact';
 import LanguagePicker from './LanguagePicker';
 import Logo from './Logo';
 
@@ -190,6 +191,7 @@ const Layout = () => {
           <span>{t('home.trust.service.title')}</span>
         </div>
       </footer>
+      <FloatingContact />
     </>
   );
 };

@@ -77,7 +77,7 @@ const loadDb = (): Db => {
         dirty = true;
       }
       if (!db.settings) {
-        db.settings = { theme: 'gold', announcement: { ...DEMO_ANNOUNCEMENT }, booking_deposit: 0, default_credit: 0 };
+        db.settings = { theme: 'gold', announcement: { ...DEMO_ANNOUNCEMENT }, booking_deposit: 0, default_credit: 0, floating_contact: true };
         dirty = true;
       }
       if (!db.settings.announcement) {
@@ -125,7 +125,7 @@ const loadDb = (): Db => {
     bookings: [...SEED_BOOKINGS],
     sessions: {},
     languages: [...SEED_LANGUAGES],
-    settings: { theme: 'gold', announcement: { ...DEMO_ANNOUNCEMENT }, booking_deposit: 0, default_credit: 0 },
+    settings: { theme: 'gold', announcement: { ...DEMO_ANNOUNCEMENT }, booking_deposit: 0, default_credit: 0, floating_contact: true },
     audit: [],
     nextUserId: 100,
     nextBookingId: 100,
@@ -748,6 +748,7 @@ export const mockAdapter: DataService = {
       announcement: { ...s.announcement, text: { ...s.announcement.text } },
       booking_deposit: s.booking_deposit ?? 0,
       default_credit: s.default_credit ?? 0,
+      floating_contact: s.floating_contact ?? true,
     };
   },
 
@@ -758,6 +759,15 @@ export const mockAdapter: DataService = {
     if (!['gold', 'copper', 'silver'].includes(theme)) throw new ApiError('ธีมไม่ถูกต้อง', 400);
     db.settings.theme = theme;
     recordAudit(db, 'set_theme', { actor: admin, entity: 'settings', detail: { theme } });
+    saveDb(db);
+  },
+
+  async setFloatingContact(active): Promise<void> {
+    await delay();
+    const db = loadDb();
+    const admin = requireAdmin(db);
+    db.settings.floating_contact = active;
+    recordAudit(db, 'set_floating_contact', { actor: admin, entity: 'settings', detail: { active } });
     saveDb(db);
   },
 

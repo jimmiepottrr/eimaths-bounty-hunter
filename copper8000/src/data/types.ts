@@ -101,6 +101,7 @@ export type AppSettings = {
   announcement: Announcement;
   booking_deposit: number;
   default_credit: number;
+  floating_contact: boolean; // ปุ่ม LINE/โทรลอยมุมจอ
 };
 
 /** หนึ่งรายการในบันทึกการใช้งาน (audit log) — บันทึกฝั่งเซิร์ฟเวอร์ ผู้ใช้ปลอมไม่ได้ */
@@ -280,6 +281,8 @@ export interface DataService {
   getSettings(): Promise<AppSettings>;
   /** เปลี่ยนธีมทั้งเว็บ (admin) */
   setTheme(theme: string): Promise<void>;
+  /** เปิด/ปิดปุ่ม LINE/โทรลอยมุมจอ (admin) */
+  setFloatingContact(active: boolean): Promise<void>;
   /** ตั้งข้อความประกาศ (3 ภาษา) + รูปแบบการแสดง (admin) */
   setAnnouncement(input: { text: AnnounceText; mode: AnnounceMode; active: boolean }): Promise<void>;
   // ---- audit log ----

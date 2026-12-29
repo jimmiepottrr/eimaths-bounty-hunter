@@ -322,11 +322,16 @@ export const httpAdapter: DataService = {
       },
       booking_deposit: Number(res.settings.booking_deposit ?? 0) || 0,
       default_credit: Number(res.settings.default_credit ?? 0) || 0,
+      floating_contact: res.settings.floating_contact ?? false,
     };
   },
 
   async setTheme(theme): Promise<void> {
     await request('/settings.php', { method: 'POST', body: { action: 'set_theme', theme } });
+  },
+
+  async setFloatingContact(active): Promise<void> {
+    await request('/settings.php', { method: 'POST', body: { action: 'set_floating_contact', active } });
   },
 
   async setAnnouncement(input): Promise<void> {
