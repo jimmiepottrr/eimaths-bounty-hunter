@@ -2281,3 +2281,17 @@ a.userbox:hover .name {
 .agents-table .manage-stack .btn {
   white-space: nowrap;
 }
+
+/* การจองที่ยืนยันในเดือนที่ปิดยอดแล้ว — ยกเลิกไม่ได้ (แทนปุ่มยกเลิก) */
+.month-closed-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef4ee;
+  color: #2f6b3a;
+  border: 1px solid #b9d6bf;
+  font-size: calc(12px * var(--fs));
+  font-weight: 600;
+  white-space: nowrap;
+}

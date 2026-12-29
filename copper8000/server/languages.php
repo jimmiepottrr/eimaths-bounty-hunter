@@ -2,7 +2,7 @@
 /**
  * languages.php — รายชื่อภาษา + จัดการภาษา (เพิ่ม/แก้/เปิดปิด/ลบ)
  * GET (API key) = เฉพาะ enabled · GET ?all=1 (admin) = ทุกแถว
- * POST (admin): {action:'add'|'update'|'set_enabled'|'delete', ...}
+ * POST (admin): {action:'add'|'update'|'set_enabled', ...} — ไม่มีการลบ (ปิดภาษาแทน)
  * หมายเหตุ: ภาษา built-in (th/en/zh) dict อยู่ในตัวเว็บ — DB เก็บเฉพาะสถานะ; ภาษาที่เพิ่มเองเก็บ dict JSON เต็ม
  */
 declare(strict_types=1);
@@ -104,23 +104,6 @@ if ($action === 'set_enabled') {
   }
   pdo()->prepare('UPDATE languages SET enabled = ? WHERE code = ?')->execute([$enabled ? 1 : 0, $code]);
   audit_log($enabled ? 'enable_language' : 'disable_language', ['user' => $admin, 'entity' => 'language', 'detail' => ['code' => $code, 'enabled' => $enabled]]);
-  json_out([]);
-}
-
-if ($action === 'delete') {
-  $code = strtolower(trim((string) ($body['code'] ?? '')));
-  $st = pdo()->prepare('SELECT * FROM languages WHERE code = ?');
-  $st->execute([$code]);
-  $language = $st->fetch();
-  if (!$language) json_err('ไม่พบภาษา', 404);
-  if ((bool) $language['built_in']) json_err('ภาษาหลักลบไม่ได้ (ปิดการใช้งานแทน)');
-  if ((bool) $language['enabled']) {
-    $others = pdo()->prepare('SELECT COUNT(*) FROM languages WHERE enabled = 1 AND code != ?');
-    $others->execute([$code]);
-    if ((int) $others->fetchColumn() === 0) json_err('ต้องมีอย่างน้อย 1 ภาษาที่เปิดใช้งาน');
-  }
-  pdo()->prepare('DELETE FROM languages WHERE code = ?')->execute([$code]);
-  audit_log('delete_language', ['user' => $admin, 'entity' => 'language', 'detail' => ['code' => $code]]);
   json_out([]);
 }
 

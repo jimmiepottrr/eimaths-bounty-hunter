@@ -272,13 +272,6 @@ export const httpAdapter: DataService = {
     });
   },
 
-  async deleteProduct(product_id): Promise<void> {
-    await request('/admin.php', {
-      method: 'POST',
-      body: { action: 'delete_product', product_id },
-    });
-  },
-
   async reorderProducts(order): Promise<void> {
     await request('/admin.php', {
       method: 'POST',
@@ -309,10 +302,6 @@ export const httpAdapter: DataService = {
       method: 'POST',
       body: { action: 'set_enabled', code, enabled },
     });
-  },
-
-  async deleteLanguage(code): Promise<void> {
-    await request('/languages.php', { method: 'POST', body: { action: 'delete', code } });
   },
 
   async getSettings(): Promise<AppSettings> {

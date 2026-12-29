@@ -704,10 +704,16 @@ const BookingRow = ({
         <button type="button" className="btn btn-outline btn-small" onClick={saveWeights} disabled={busy}>
           {t('admin.saveWeights')}
         </button>
-        {b.status !== 'cancelled' && (
-          <button type="button" className="btn btn-outline btn-small btn-danger" onClick={cancel}>
-            {t('adminCredit.cancelBtn')}
-          </button>
+        {b.month_closed ? (
+          <span className="month-closed-chip" title={t('admin.monthClosedHint')}>
+            {t('admin.monthClosed')}
+          </span>
+        ) : (
+          b.status !== 'cancelled' && (
+            <button type="button" className="btn btn-outline btn-small btn-danger" onClick={cancel}>
+              {t('adminCredit.cancelBtn')}
+            </button>
+          )
         )}
       </td>
     </tr>
@@ -1002,17 +1008,6 @@ const LanguagesTab = ({ onToast }: { onToast: (m: string) => void }) => {
     }
   };
 
-  const remove = async (l: LanguageInfo) => {
-    if (!window.confirm(t('adminLang.confirmDelete', { name: l.name_native }))) return;
-    try {
-      await dataService.deleteLanguage(l.code);
-      onToast(t('adminLang.toastDeleted'));
-      await refreshEverywhere();
-    } catch (e) {
-      onToast((e as Error).message);
-    }
-  };
-
   const startEdit = (l: LanguageInfo) => {
     setEditing(l);
     setCode(l.code);
@@ -1099,9 +1094,6 @@ const LanguagesTab = ({ onToast }: { onToast: (m: string) => void }) => {
                     <>
                       <button type="button" className="btn btn-outline btn-small" onClick={() => startEdit(l)}>
                         {t('adminLang.edit')}
-                      </button>
-                      <button type="button" className="btn btn-outline btn-small" onClick={() => remove(l)}>
-                        {t('adminLang.delete')}
                       </button>
                     </>
                   )}
@@ -1456,18 +1448,6 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
     }
   };
 
-  const remove = async (p: Product) => {
-    if (!window.confirm(t('adminProd.confirmDelete', { name: productName(p, lang) }))) return;
-    try {
-      await dataService.deleteProduct(p.id);
-      onToast(t('adminProd.toastDeleted'));
-      if (editing?.id === p.id) resetForm();
-      reload();
-    } catch (e) {
-      onToast((e as Error).message);
-    }
-  };
-
   // สลับตำแหน่งกับรายการที่อยู่ติดกัน (เฉพาะภายในวัสดุเดียวกัน) แล้วส่งลำดับทั้งหมดกลับ
   const move = async (index: number, dir: -1 | 1) => {
     if (!products) return;
@@ -1486,6 +1466,7 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
   };
 
   if (!products) return <div className="empty-state">{t('admin.loading')}</div>;
+
 
   return (
     <>
@@ -1549,9 +1530,6 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
                       </button>
                       <button type="button" className="btn btn-outline btn-small" onClick={() => startEdit(p)}>
                         {t('adminProd.edit')}
-                      </button>
-                      <button type="button" className="btn btn-outline btn-small" onClick={() => remove(p)}>
-                        {t('adminProd.delete')}
                       </button>
                     </td>
                   </tr>

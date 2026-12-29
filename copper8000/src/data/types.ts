@@ -119,6 +119,7 @@ export type Booking = {
   commission_agent_id?: number | null; // ค่าคอมของการจองนี้เป็นของ agent คนไหน (ล็อกตอนจอง)
   commission_rate?: number | null; // % ที่ใช้ (ล็อกตอนจอง — ปรับ % ทีหลังไม่กระทบ)
   commission_amount?: number | null; // ค่าคอม (บาท) ล็อกตอนจอง · นับเมื่อยืนยันแล้วเท่านั้น
+  month_closed?: boolean; // ยืนยันในเดือนที่ปิดยอดแล้ว → ยกเลิกไม่ได้ (ตัวเลขเดือนนั้นล็อก)
 };
 
 export type AuthResult = { user: User; token: string };
@@ -295,7 +296,6 @@ export interface DataService {
   ): Promise<void>;
   setProductActive(product_id: number, active: boolean): Promise<void>;
   /** ลบถาวรได้เฉพาะสินค้าที่ไม่เคยถูกจอง — ถ้ามีประวัติให้ซ่อนแทน (เซิร์ฟเวอร์ตอบ 409) */
-  deleteProduct(product_id: number): Promise<void>;
   /** จัดเรียงใหม่ — ส่งลำดับ id ตามที่ต้องการ */
   reorderProducts(order: number[]): Promise<void>;
   // ---- languages ----
@@ -310,7 +310,6 @@ export interface DataService {
   ): Promise<void>;
   setLanguageEnabled(code: string, enabled: boolean): Promise<void>;
   /** ลบได้เฉพาะภาษาที่เพิ่มเอง — ภาษา built-in ทำได้แค่ปิด */
-  deleteLanguage(code: string): Promise<void>;
   // ---- settings ----
   /** ตั้งค่าเว็บ (สาธารณะ เช่น ธีมสี + ข้อความประกาศ) */
   getSettings(): Promise<AppSettings>;

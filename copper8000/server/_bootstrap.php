@@ -212,7 +212,14 @@ function booking_public(array $b): array {
     'commission_agent_id' => isset($b['commission_agent_id']) && $b['commission_agent_id'] !== null ? (int) $b['commission_agent_id'] : null,
     'commission_rate'  => isset($b['commission_rate']) && $b['commission_rate'] !== null ? (float) $b['commission_rate'] : null,
     'commission_amount' => isset($b['commission_amount']) && $b['commission_amount'] !== null ? (float) $b['commission_amount'] : null,
+    'month_closed'     => booking_month_closed($b),
   ];
+}
+
+/** การจองที่ยืนยันในเดือนที่ปิดยอดแล้ว (ก่อนเดือนปัจจุบัน เวลาไทย) — ยกเลิกไม่ได้ */
+function booking_month_closed(array $b): bool {
+  return ($b['status'] ?? '') === 'confirmed' && !empty($b['confirmed_at'])
+    && substr((string) $b['confirmed_at'], 0, 7) < bkk_current_month();
 }
 
 // ---------- ค่าคอม: % ล็อกตอนจอง · นับเมื่อยืนยัน · ตัดรอบเดือนตามเวลาไทย ----------

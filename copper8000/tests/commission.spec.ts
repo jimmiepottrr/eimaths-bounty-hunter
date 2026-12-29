@@ -97,6 +97,11 @@ test('% ล็อกตอนจอง: จองก่อนปรับ % แ�
   await report.locator('#comm-month').selectOption('2026-10');
   await expect(report.locator('.month-status')).toContainText('ปิดยอดแล้ว');
   await expect(report.locator('tr.total')).toContainText('19,665');
+  // รายการที่ยืนยันใน ต.ค. (ปิดยอดแล้ว) → ไม่มีปุ่มยกเลิก มีป้าย "ปิดยอดแล้ว" แทน
+  await adminTab(page, 'ยืนยันการจอง');
+  const octBrass = page.locator('tr', { hasText: 'ทองเหลืองหนา' });
+  await expect(octBrass.locator('.month-closed-chip')).toContainText('ปิดยอดแล้ว');
+  await expect(octBrass.getByRole('button', { name: 'ยกเลิก', exact: true })).toHaveCount(0);
   await logout(page);
 
   // 7) ลูกค้าเห็นรายการที่ยกเลิกเป็นสีเทาในประวัติการจองของตัวเอง

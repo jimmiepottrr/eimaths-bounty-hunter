@@ -609,7 +609,10 @@ export const mockAdapter: DataService = {
     await delay();
     const db = loadDb();
     requireAdmin(db);
-    return [...db.bookings].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const cur = bkkCurrentMonth();
+    return [...db.bookings]
+      .map((b) => ({ ...b, month_closed: b.status === 'confirmed' && !!b.confirmed_at && bkkMonthOf(b.confirmed_at) < cur }))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
 
   async confirmBooking(booking_id): Promise<void> {
@@ -649,6 +652,10 @@ export const mockAdapter: DataService = {
     const booking = db.bookings.find((b) => b.id === booking_id);
     if (!booking) throw new ApiError('ไม่พบรายการจอง', 404);
     if (booking.status === 'cancelled') throw new ApiError('รายการนี้ถูกยกเลิกไปแล้ว', 409);
+    // เดือนที่ปิดยอดแล้ว ตัวเลขล็อก → รายการที่ยืนยันในเดือนนั้นยกเลิกไม่ได้
+    if (booking.status === 'confirmed' && booking.confirmed_at && bkkMonthOf(booking.confirmed_at) < bkkCurrentMonth()) {
+      throw new ApiError('ยกเลิกไม่ได้: รายการนี้อยู่ในเดือนที่ปิดยอดแล้ว', 409);
+    }
     const cust = db.users.find((u) => u.id === booking.user_id);
     const dep = booking.deposit_held ?? 0;
     // คืนเครดิตที่กันไว้ (ถ้ายังไม่ยืนยัน) · ไม่เตือนอัตโนมัติ (แอดมินกดเตือนเอง)
@@ -823,21 +830,6 @@ export const mockAdapter: DataService = {
     saveDb(db);
   },
 
-  async deleteLanguage(code): Promise<void> {
-    await delay();
-    const db = loadDb();
-    const admin = requireAdmin(db);
-    const language = db.languages.find((l) => l.code === code);
-    if (!language) throw new ApiError('ไม่พบภาษา', 404);
-    if (language.built_in) throw new ApiError('ภาษาหลักลบไม่ได้ (ปิดการใช้งานแทน)', 400);
-    if (language.enabled && db.languages.filter((l) => l.enabled && l.code !== code).length === 0) {
-      throw new ApiError('ต้องมีอย่างน้อย 1 ภาษาที่เปิดใช้งาน', 400);
-    }
-    db.languages = db.languages.filter((l) => l.code !== code);
-    recordAudit(db, 'delete_language', { actor: admin, entity: 'language', detail: { code } });
-    saveDb(db);
-  },
-
   async getSettings(): Promise<AppSettings> {
     await delay(100);
     const s = loadDb().settings;
@@ -948,20 +940,6 @@ export const mockAdapter: DataService = {
     if (!product) throw new ApiError('ไม่พบสินค้า', 404);
     product.active = active;
     recordAudit(db, active ? 'show_product' : 'hide_product', { actor: admin, entity: 'product', entity_id: product_id, detail: { active } });
-    saveDb(db);
-  },
-
-  async deleteProduct(product_id): Promise<void> {
-    await delay();
-    const db = loadDb();
-    const admin = requireAdmin(db);
-    const product = db.products.find((p) => p.id === product_id);
-    if (!product) throw new ApiError('ไม่พบสินค้า', 404);
-    if (db.bookings.some((b) => b.product_id === product_id)) {
-      throw new ApiError('สินค้านี้มีประวัติการจองแล้ว ลบถาวรไม่ได้ — ใช้ "ซ่อน" แทน', 409);
-    }
-    db.products = db.products.filter((p) => p.id !== product_id);
-    recordAudit(db, 'delete_product', { actor: admin, entity: 'product', entity_id: product_id });
     saveDb(db);
   },
 

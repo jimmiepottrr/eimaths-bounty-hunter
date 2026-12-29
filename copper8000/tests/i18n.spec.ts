@@ -86,9 +86,10 @@ test('แอดมิน: เพิ่มภาษาใหม่ / ภาษา
   await expect(zhRow.locator('.badge-pending')).toBeVisible();
   await expect(page.locator('.lang-select-full option[value="zh"]')).toHaveCount(0);
 
-  // ลบภาษาญี่ปุ่นที่เพิ่มเอง
-  page.on('dialog', (d) => d.accept());
+  // ไม่มีการลบ: ภาษาที่เพิ่มเองก็ไม่มีปุ่มลบ — ปิดภาษาแทน (ข้อมูลยังอยู่ เปิดกลับได้)
   const jaRow = page.locator('tr', { hasText: '日本語' });
-  await jaRow.getByRole('button', { name: 'ลบ', exact: true }).click();
-  await expect(page.locator('tr', { hasText: '日本語' })).toHaveCount(0);
+  await expect(jaRow.getByRole('button', { name: 'ลบ' })).toHaveCount(0);
+  await jaRow.getByRole('button', { name: 'ปิด', exact: true }).click();
+  await expect(jaRow.locator('.badge-pending')).toBeVisible();
+  await expect(page.locator('tr', { hasText: '日本語' })).toHaveCount(1);
 });

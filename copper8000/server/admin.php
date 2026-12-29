@@ -268,11 +268,13 @@ if ($action === 'cancel_booking') {
   $bookingId = (int) ($body['booking_id'] ?? 0);
   pdo()->beginTransaction();
   try {
-    $bk = pdo()->prepare('SELECT id, user_id, status, deposit_held FROM bookings WHERE id = ? FOR UPDATE');
+    $bk = pdo()->prepare('SELECT id, user_id, status, deposit_held, confirmed_at FROM bookings WHERE id = ? FOR UPDATE');
     $bk->execute([$bookingId]);
     $booking = $bk->fetch();
     if (!$booking) { pdo()->rollBack(); json_err('ไม่พบรายการจอง', 404); }
     if ($booking['status'] === 'cancelled') { pdo()->rollBack(); json_err('รายการนี้ถูกยกเลิกไปแล้ว', 409); }
+    // เดือนที่ปิดยอดแล้ว ตัวเลขล็อก → รายการที่ยืนยันในเดือนนั้นยกเลิกไม่ได้
+    if (booking_month_closed($booking)) { pdo()->rollBack(); json_err('ยกเลิกไม่ได้: รายการนี้อยู่ในเดือนที่ปิดยอดแล้ว', 409); }
     $dep = (float) $booking['deposit_held'];
     // คืนเครดิตที่กันไว้ (ถ้ามี) แล้วเคลียร์ยอดกันของการจองนี้
     if ($dep > 0) {
@@ -452,19 +454,6 @@ if ($action === 'set_product_active') {
   $active = (bool) ($body['active'] ?? false);
   pdo()->prepare('UPDATE products SET active = ? WHERE id = ?')->execute([$active ? 1 : 0, $productId]);
   audit_log($active ? 'show_product' : 'hide_product', ['user' => $admin, 'entity' => 'product', 'entity_id' => $productId, 'detail' => ['active' => $active]]);
-  json_out([]);
-}
-
-if ($action === 'delete_product') {
-  $productId = (int) ($body['product_id'] ?? 0);
-  $chk = pdo()->prepare('SELECT COUNT(*) FROM bookings WHERE product_id = ?');
-  $chk->execute([$productId]);
-  if ((int) $chk->fetchColumn() > 0) {
-    // มีประวัติการจอง — ลบจริงไม่ได้ (กันข้อมูลรายงานพัง) ให้ซ่อนแทน
-    json_err('สินค้านี้มีประวัติการจองแล้ว ลบถาวรไม่ได้ — ใช้ "ซ่อน" แทน', 409);
-  }
-  pdo()->prepare('DELETE FROM products WHERE id = ?')->execute([$productId]);
-  audit_log('delete_product', ['user' => $admin, 'entity' => 'product', 'entity_id' => $productId]);
   json_out([]);
 }
 
