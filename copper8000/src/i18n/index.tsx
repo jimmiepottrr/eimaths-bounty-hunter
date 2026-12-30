@@ -39,9 +39,14 @@ type I18nContextValue = {
   lang: string;
   setLang: (code: string) => void;
   languages: LanguageInfo[];
+  /** false ระหว่างโหลดรายชื่อภาษา/เดาภาษาครั้งแรก — ปุ่มเลือกภาษาล็อกไว้จนเป็น true */
+  langReady: boolean;
   reloadLanguages: () => Promise<void>;
   t: typeof t;
 };
+
+/** กันปุ่มภาษาล็อกค้าง ถ้าเน็ตช้ามากหรือปลายทางไม่ตอบ */
+const LANG_READY_MAX_MS = 5000;
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
@@ -59,6 +64,7 @@ export const I18nProvider = ({ children }: { children: ReactNode }) => {
     return code;
   });
   const [languages, setLanguages] = useState<LanguageInfo[]>(FALLBACK_LANGS);
+  const [langReady, setLangReady] = useState(false);
 
   const setLang = useCallback((code: string, source: 'user' | 'geo' = 'user') => {
     applyLangGlobals(code);
@@ -82,6 +88,7 @@ export const I18nProvider = ({ children }: { children: ReactNode }) => {
   // โหลดรายชื่อภาษา + geo-detect ครั้งแรก (ไม่ block การ render)
   useEffect(() => {
     let cancelled = false;
+    const readyTimer = setTimeout(() => setLangReady(true), LANG_READY_MAX_MS);
     (async () => {
       let list: LanguageInfo[] = FALLBACK_LANGS;
       try {
@@ -100,6 +107,12 @@ export const I18nProvider = ({ children }: { children: ReactNode }) => {
       if (!target) {
         target = await detectLang();
         source = 'geo';
+        // ถ้าผู้ใช้เลือกเองไปแล้วระหว่างรอ (ปุ่มปลดล็อกเพราะครบเวลา) ให้ยึดตามที่เลือก
+        const picked = loadSavedLang();
+        if (picked) {
+          target = picked.code;
+          source = picked.source;
+        }
       }
       if (!enabledCodes.includes(target)) {
         target = enabledCodes.includes('en')
@@ -108,17 +121,21 @@ export const I18nProvider = ({ children }: { children: ReactNode }) => {
             ? 'th'
             : enabledCodes[0] ?? DEFAULT_LANG;
       }
-      if (!cancelled) setLang(target, source);
+      if (!cancelled) {
+        setLang(target, source);
+        setLangReady(true);
+      }
     })();
     return () => {
       cancelled = true;
+      clearTimeout(readyTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const value = useMemo<I18nContextValue>(
-    () => ({ lang, setLang: (code) => setLang(code, 'user'), languages, reloadLanguages, t }),
-    [lang, setLang, languages, reloadLanguages],
+    () => ({ lang, setLang: (code) => setLang(code, 'user'), languages, langReady, reloadLanguages, t }),
+    [lang, setLang, languages, langReady, reloadLanguages],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

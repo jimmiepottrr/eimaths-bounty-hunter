@@ -92,3 +92,41 @@ test('แอดมิน: เพิ่มภาษาใหม่ / ภาษา
   await jaRow.getByRole('button', { name: 'ลบ', exact: true }).click();
   await expect(page.locator('tr', { hasText: '日本語' })).toHaveCount(0);
 });
+
+test('ปุ่มภาษาล็อกจนโหลดเสร็จ แล้วเลือกได้และไม่เด้งกลับ', async ({ page }) => {
+  await page.route('https://ipwho.is/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 1800));
+    await route.fulfill({ json: { country_code: 'US' } });
+  });
+  await page.goto('/');
+  const picker = page.locator('.lang-select-full').first();
+  await expect(picker).toBeDisabled();
+  await expect(picker).toBeEnabled({ timeout: 5000 });
+  await expect(picker).toHaveValue('en');
+  await picker.selectOption('zh');
+  await page.waitForTimeout(3000);
+  await expect(picker).toHaveValue('zh');
+  await page.reload();
+  await expect(picker).toBeEnabled();
+  await expect(picker).toHaveValue('zh');
+});
+
+test('เน็ตค้าง: ปุ่มภาษาปลดล็อกเอง และผลเดาที่มาทีหลังไม่ทับภาษาที่เลือก', async ({ page }) => {
+  // ส่งหัวมาก่อนแล้วเนื้อหาค้าง 7 วินาที — เวลาหมด 2.5 วิ ใน geo.ts ครอบแค่ช่วงรอหัว
+  await page.addInitScript(() => {
+    const orig = window.fetch;
+    window.fetch = (input, init) =>
+      String(input).includes('ipwho.is')
+        ? Promise.resolve({
+            json: () => new Promise((r) => setTimeout(() => r({ country_code: 'US' }), 7000)),
+          } as Response)
+        : orig(input, init);
+  });
+  await page.goto('/');
+  const picker = page.locator('.lang-select-full').first();
+  await expect(picker).toBeDisabled();
+  await expect(picker).toBeEnabled({ timeout: 7000 });
+  await picker.selectOption('zh');
+  await page.waitForTimeout(3500);
+  await expect(picker).toHaveValue('zh');
+});

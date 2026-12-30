@@ -1098,6 +1098,11 @@ button {
   cursor: pointer;
 }
 
+.lang-picker select:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
 .lang-picker select:focus {
   outline: none;
 }
