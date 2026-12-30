@@ -49,6 +49,7 @@ export type Product = {
   material: Material;
   name_th: string;
   name_en: string;
+  name_zh: string;
   price_per_kg: number;
   prev_price_per_kg: number;
   high_of_day: number;
@@ -69,6 +70,7 @@ export type Booking = {
   product_id: number;
   product_name: string;
   product_name_en?: string | null;
+  product_name_zh?: string | null;
   quantity: number;
   unit: Unit;
   price_at_booking: number; // บาท/กก. ณ เวลาจอง
@@ -101,6 +103,7 @@ export type AppSettings = {
   announcement: Announcement;
   booking_deposit: number;
   default_credit: number;
+  floating_contact: boolean; // ปุ่ม LINE/โทรลอยมุมจอ
 };
 
 /** หนึ่งรายการในบันทึกการใช้งาน (audit log) — บันทึกฝั่งเซิร์ฟเวอร์ ผู้ใช้ปลอมไม่ได้ */
@@ -161,6 +164,13 @@ export class ApiError extends Error {
     this.isNetworkError = status === 0;
   }
 }
+
+/** คนที่เปิดเว็บอยู่ตอนนี้ (2 นาทีล่าสุด) — ไม่นับแอดมิน */
+export type OnlineNow = {
+  total: number;
+  guests: number; // คนนอก (ไม่ได้ล็อกอิน)
+  members: { id: number; name: string; role: 'user' | 'agent' }[];
+};
 
 // ---------- Service interface ----------
 
@@ -244,11 +254,12 @@ export interface DataService {
     material: Material;
     name_th: string;
     name_en: string;
+    name_zh: string;
     price_per_kg: number;
   }): Promise<void>;
   updateProduct(
     product_id: number,
-    input: { material: Material; name_th: string; name_en: string },
+    input: { material: Material; name_th: string; name_en: string; name_zh: string },
   ): Promise<void>;
   setProductActive(product_id: number, active: boolean): Promise<void>;
   /** ลบถาวรได้เฉพาะสินค้าที่ไม่เคยถูกจอง — ถ้ามีประวัติให้ซ่อนแทน (เซิร์ฟเวอร์ตอบ 409) */
@@ -273,9 +284,16 @@ export interface DataService {
   getSettings(): Promise<AppSettings>;
   /** เปลี่ยนธีมทั้งเว็บ (admin) */
   setTheme(theme: string): Promise<void>;
+  /** เปิด/ปิดปุ่ม LINE/โทรลอยมุมจอ (admin) */
+  setFloatingContact(active: boolean): Promise<void>;
   /** ตั้งข้อความประกาศ (3 ภาษา) + รูปแบบการแสดง (admin) */
   setAnnouncement(input: { text: AnnounceText; mode: AnnounceMode; active: boolean }): Promise<void>;
   // ---- audit log ----
   /** บันทึกการใช้งาน (admin) — กรอง/แบ่งหน้าได้ */
   listAudit(query?: AuditQuery): Promise<AuditResult>;
+  // ---- คนออนไลน์ ----
+  /** แจ้งว่าเบราว์เซอร์นี้ยังเปิดเว็บอยู่ (ทุกคน ไม่ต้องล็อกอิน) */
+  heartbeat(visitor_id: string): Promise<void>;
+  /** ใครออนไลน์อยู่บ้าง (admin) */
+  onlineNow(): Promise<OnlineNow>;
 }

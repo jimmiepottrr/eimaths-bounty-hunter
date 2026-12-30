@@ -1098,6 +1098,11 @@ button {
   cursor: pointer;
 }
 
+.lang-picker select:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
 .lang-picker select:focus {
   outline: none;
 }
@@ -2185,4 +2190,166 @@ a.userbox:hover .name {
   justify-content: center;
   margin-top: 14px;
   font-size: calc(13px * var(--fs));
+}
+
+/* ---------- คนออนไลน์ (แอดมิน) ---------- */
+.online-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #2f9e44;
+}
+
+.online-counts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.online-counts > div {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.online-counts strong {
+  display: block;
+  font-size: calc(30px * var(--fs));
+  color: var(--copper-dark);
+}
+
+.online-members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.online-members li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.online-note {
+  font-size: calc(13px * var(--fs));
+  color: var(--ink-soft);
+}
+
+.map-name {
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--copper-dark);
+}
+
+/* ---------- ปุ่ม LINE / โทร ลอยมุมจอ (ต่ำกว่า header/modal/toast) ---------- */
+.floating-contact {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.fc-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.fc-line {
+  background: #067a38;
+}
+
+.fc-phone {
+  background: var(--copper-dark);
+}
+
+/* ไอคอนโทรศัพท์เป็นสีขาว อ่านชัดบนพื้นทอง */
+.fc-phone > span:first-child {
+  filter: brightness(0) invert(1);
+}
+
+@media (max-width: 720px) {
+  /* มือถือ: เรียงแนวนอนชิดล่าง บังราคาน้อยที่สุด */
+  .floating-contact {
+    flex-direction: row;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .fc-btn {
+    min-width: 46px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    font-size: 20px;
+  }
+
+  .fc-label {
+    display: none;
+  }
+
+  /* เผื่อที่ท้ายหน้า ไม่ให้ปุ่มบังข้อความล่างสุด */
+  .footer {
+    padding-bottom: 76px;
+  }
+}
+
+.switch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switch-track {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: #b5b0a6;
+  transition: background 0.15s;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.switch-row[aria-checked='true'] .switch-track {
+  background: #2f9e44;
+}
+
+.switch-row[aria-checked='true'] .switch-track::after {
+  transform: translateX(22px);
 }

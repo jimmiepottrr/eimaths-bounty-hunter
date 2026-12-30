@@ -60,6 +60,9 @@ const ContactPage = () => {
         </div>
 
         <div>
+          <div className="map-name">
+            <span aria-hidden="true">📍</span> {t('contact.mapName')}
+          </div>
           <iframe
             className="map-frame"
             title={t('contact.mapTitle')}

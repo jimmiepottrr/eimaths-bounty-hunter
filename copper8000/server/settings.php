@@ -3,6 +3,7 @@
  * settings.php — ตั้งค่าเว็บ (ธีมสี + ข้อความประกาศ)
  * GET (API key) → {ok, settings:{theme, announcement}}
  * POST (admin) {action:'set_theme', theme} | {action:'set_announcement', text, mode, active}
+ *              | {action:'set_floating_contact', active} — ปุ่ม LINE/โทรลอยมุมจอ (ค่าเริ่มต้น = เปิด)
  */
 declare(strict_types=1);
 require __DIR__ . '/_bootstrap.php';
@@ -43,6 +44,7 @@ if ($method === 'GET') {
     ],
     'booking_deposit' => (float) get_setting('booking_deposit', '0'),
     'default_credit' => (float) get_setting('default_credit', '0'),
+    'floating_contact' => get_setting('floating_contact', '1') === '1',
   ]]);
 }
 
@@ -81,6 +83,14 @@ if ($action === 'set_announcement') {
   set_setting('announce_mode', $mode);
   set_setting('announce_active', $active);
   audit_log('set_announcement', ['user' => $admin, 'entity' => 'settings', 'detail' => ['mode' => $mode, 'active' => $active === '1', 'langs' => array_keys($map)]]);
+  json_out([]);
+}
+
+if ($action === 'set_floating_contact') {
+  if (!is_bool($body['active'] ?? null)) json_err('ค่าเปิด/ปิดไม่ถูกต้อง');
+  $active = $body['active'];
+  set_setting('floating_contact', $active ? '1' : '0');
+  audit_log('set_floating_contact', ['user' => $admin, 'entity' => 'settings', 'detail' => ['active' => $active]]);
   json_out([]);
 }
 

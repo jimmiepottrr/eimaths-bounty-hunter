@@ -92,3 +92,83 @@ test('แอดมิน: เพิ่มภาษาใหม่ / ภาษา
   await jaRow.getByRole('button', { name: 'ลบ', exact: true }).click();
   await expect(page.locator('tr', { hasText: '日本語' })).toHaveCount(0);
 });
+
+test('ปุ่มภาษาล็อกจนโหลดเสร็จ แล้วเลือกได้และไม่เด้งกลับ', async ({ page }) => {
+  await page.route('https://ipwho.is/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 1800));
+    await route.fulfill({ json: { country_code: 'US' } });
+  });
+  await page.goto('/');
+  const picker = page.locator('.lang-select-full').first();
+  await expect(picker).toBeDisabled();
+  await expect(picker).toBeEnabled({ timeout: 5000 });
+  await expect(picker).toHaveValue('en');
+  await picker.selectOption('zh');
+  await page.waitForTimeout(3000);
+  await expect(picker).toHaveValue('zh');
+  await page.reload();
+  await expect(picker).toBeEnabled();
+  await expect(picker).toHaveValue('zh');
+});
+
+test('เน็ตค้าง: ปุ่มภาษาปลดล็อกเอง และผลเดาที่มาทีหลังไม่ทับภาษาที่เลือก', async ({ page }) => {
+  // ส่งหัวมาก่อนแล้วเนื้อหาค้าง 7 วินาที — เวลาหมด 2.5 วิ ใน geo.ts ครอบแค่ช่วงรอหัว
+  await page.addInitScript(() => {
+    const orig = window.fetch;
+    window.fetch = (input, init) =>
+      String(input).includes('ipwho.is')
+        ? Promise.resolve({
+            json: () => new Promise((r) => setTimeout(() => r({ country_code: 'US' }), 7000)),
+          } as Response)
+        : orig(input, init);
+  });
+  await page.goto('/');
+  const picker = page.locator('.lang-select-full').first();
+  await expect(picker).toBeDisabled();
+  await expect(picker).toBeEnabled({ timeout: 7000 });
+  await picker.selectOption('zh');
+  await page.waitForTimeout(3500);
+  await expect(picker).toHaveValue('zh');
+});
+
+test('ชื่อสินค้าครบ 3 ภาษา: เพิ่มสินค้า → หน้าแรกโชว์ชื่อตามภาษา · ขาดชื่อแล้วเตือนก่อนบันทึก', async ({ page }) => {
+  await stubGeo(page, 'TH');
+  await loginAdmin(page);
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'จัดการสินค้า' }).click();
+
+  // ขาดชื่อจีน → เตือน กดยกเลิกแล้วต้องยังไม่ถูกเพิ่ม
+  await page.fill('#prod-name-th', 'ทองแดงทดสอบ');
+  await page.fill('#prod-name-en', 'Test Copper');
+  await page.fill('#prod-price', '300');
+  let message = '';
+  page.once('dialog', (d) => {
+    message = d.message();
+    void d.dismiss();
+  });
+  await page.getByRole('button', { name: 'เพิ่มสินค้า', exact: true }).click();
+  expect(message).toContain('จีน');
+  expect(message).not.toContain('อังกฤษ');
+  await expect(page.locator('tr', { hasText: 'ทองแดงทดสอบ' })).toHaveCount(0);
+
+  // ยืนยันทั้งที่ขาด → เพิ่มได้ และมีป้ายบอกในตาราง
+  page.once('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'เพิ่มสินค้า', exact: true }).click();
+  const row = page.locator('tr', { hasText: 'ทองแดงทดสอบ' });
+  await expect(row).toContainText('ยังไม่มีชื่อ: จีน');
+
+  // เติมชื่อจีน → ไม่มีคำเตือน ป้ายหาย
+  await row.getByRole('button', { name: 'แก้ไข' }).click();
+  await page.fill('#prod-name-zh', '测试铜');
+  await page.getByRole('button', { name: 'บันทึกสินค้า' }).click();
+  await expect(row).toContainText('测试铜');
+  await expect(row).not.toContainText('ยังไม่มีชื่อ');
+
+  await page.goto('/');
+  const picker = page.locator('.lang-select-full').first();
+  await expect(picker).toBeEnabled();
+  for (const [code, name] of [['th', 'ทองแดงทดสอบ'], ['en', 'Test Copper'], ['zh', '测试铜']]) {
+    await picker.selectOption(code);
+    await expect(page.locator('main')).toContainText(name);
+  }
+});

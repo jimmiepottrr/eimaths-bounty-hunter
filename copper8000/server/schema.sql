@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS products (
   material ENUM('copper','brass','aluminium') NOT NULL,
   name_th VARCHAR(190) NOT NULL,
   name_en VARCHAR(190) NOT NULL DEFAULT '',
+  name_zh VARCHAR(190) NOT NULL DEFAULT '',
   price_per_kg DECIMAL(10,2) NOT NULL,
   prev_price_per_kg DECIMAL(10,2) NOT NULL DEFAULT 0,
   high_of_day DECIMAL(10,2) NOT NULL DEFAULT 0,
@@ -111,12 +112,21 @@ INSERT IGNORE INTO settings (skey, sval) VALUES
 ('default_credit', '0');
 
 -- สินค้าเริ่มต้น (ราคา บาท/กก. — แอดมินแก้ได้จากหน้าเว็บ)
-INSERT INTO products (material, name_th, name_en, price_per_kg, prev_price_per_kg, high_of_day, low_of_day, sort_order) VALUES
-('copper',    'ทองแดงเงา (เบอร์ 1)',   'Bright Copper #1',  285, 282, 288, 280, 1),
-('copper',    'ทองแดงช็อต',            'Copper Shot',       272, 273, 275, 270, 2),
-('copper',    'ทองแดงหนา (เบอร์ 2)',   'Heavy Copper #2',   260, 258, 263, 256, 3),
-('brass',     'ทองเหลืองหนา',          'Heavy Brass',       185, 183, 187, 181, 4),
-('brass',     'ทองเหลืองบาง / ฝอย',    'Light Brass',       172, 173, 175, 170, 5),
-('aluminium', 'อลูมิเนียมหนา',          'Heavy Aluminium',    62,  61,  63,  60, 6),
-('aluminium', 'อลูมิเนียมฉาก / เส้น',   'Aluminium Profile',  55,  55,  56,  54, 7),
-('aluminium', 'กระป๋องอลูมิเนียม',      'Aluminium Cans',     38,  39,  40,  37, 8);
+INSERT INTO products (material, name_th, name_en, name_zh, price_per_kg, prev_price_per_kg, high_of_day, low_of_day, sort_order) VALUES
+('copper',    'ทองแดงเงา (เบอร์ 1)',   'Bright Copper #1', '光亮铜（1号）',  285, 282, 288, 280, 1),
+('copper',    'ทองแดงช็อต',            'Copper Shot', '铜米',       272, 273, 275, 270, 2),
+('copper',    'ทองแดงหนา (เบอร์ 2)',   'Heavy Copper #2', '2号厚铜',   260, 258, 263, 256, 3),
+('brass',     'ทองเหลืองหนา',          'Heavy Brass', '厚黄铜',       185, 183, 187, 181, 4),
+('brass',     'ทองเหลืองบาง / ฝอย',    'Light Brass', '薄黄铜',       172, 173, 175, 170, 5),
+('aluminium', 'อลูมิเนียมหนา',          'Heavy Aluminium', '厚铝',    62,  61,  63,  60, 6),
+('aluminium', 'อลูมิเนียมฉาก / เส้น',   'Aluminium Profile', '铝型材',  55,  55,  56,  54, 7),
+('aluminium', 'กระป๋องอลูมิเนียม',      'Aluminium Cans', '铝罐',     38,  39,  40,  37, 8);
+
+-- ตัวนับคนออนไลน์ (ดู migrate_presence.sql)
+CREATE TABLE IF NOT EXISTS online_visitors (
+  visitor_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  user_id INT NULL,
+  last_seen DATETIME NOT NULL,
+  INDEX idx_online_seen (last_seen),
+  CONSTRAINT fk_online_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

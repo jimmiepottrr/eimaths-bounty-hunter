@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import { dataService } from '../data/service';
-import type { AgentSummary, AnnounceMode, AuditResult, Booking, LanguageInfo, Material, Product, User } from '../data/types';
+import { announceFloatingContact } from '../components/FloatingContact';
+import type { AgentSummary, AnnounceMode, AuditResult, Booking, LanguageInfo, Material, OnlineNow, Product, User } from '../data/types';
 import { fmtBaht, fmtDate, fmtNumber } from '../format';
 import { DICT_TEMPLATE } from '../i18n/core';
 import { bookingProductName, productName, productSubName, useI18n } from '../i18n';
 import { applyTheme, currentTheme, type ThemeCode } from '../themeManager';
 
-type Tab = 'users' | 'agents' | 'credit' | 'bookings' | 'report' | 'products' | 'prices' | 'languages' | 'settings' | 'audit';
+type Tab = 'users' | 'agents' | 'credit' | 'bookings' | 'report' | 'products' | 'prices' | 'languages' | 'settings' | 'audit' | 'online';
 
 const PendingUsersTab = ({ onToast }: { onToast: (m: string) => void }) => {
   const { t } = useI18n();
@@ -1180,6 +1181,55 @@ const AnnouncementSettings = ({ onToast }: { onToast: (m: string) => void }) => 
 
 // ---------- แท็บตั้งค่า (ธีมสี + ข้อความประกาศ) ----------
 
+/** สวิตช์ปุ่ม LINE/โทรลอยมุมจอ — กดแล้วบันทึกทันที */
+const FloatingContactSettings = ({ onToast }: { onToast: (m: string) => void }) => {
+  const { t } = useI18n();
+  const [active, setActive] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    dataService
+      .getSettings()
+      .then((s) => setActive(s.floating_contact))
+      .catch((e) => onToast((e as Error).message));
+  }, [onToast]);
+
+  const toggle = async () => {
+    if (busy || active === null) return;
+    const next = !active;
+    setBusy(true);
+    try {
+      await dataService.setFloatingContact(next);
+      setActive(next);
+      announceFloatingContact(next);
+      onToast(t(next ? 'adminFloating.savedOn' : 'adminFloating.savedOff'));
+    } catch (e) {
+      onToast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>{t('adminFloating.title')}</h3>
+      <p className="online-note">{t('adminFloating.note')}</p>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={active === true}
+        aria-label={t('adminFloating.title')}
+        className="switch-row"
+        onClick={toggle}
+        disabled={busy || active === null}
+      >
+        <span className="switch-track" aria-hidden="true" />
+        {active !== null && t(active ? 'adminFloating.on' : 'adminFloating.off')}
+      </button>
+    </div>
+  );
+};
+
 const SettingsTab = ({ onToast }: { onToast: (m: string) => void }) => {
   const { t } = useI18n();
   const [theme, setThemeState] = useState<ThemeCode>(currentTheme());
@@ -1228,6 +1278,7 @@ const SettingsTab = ({ onToast }: { onToast: (m: string) => void }) => {
           ))}
         </div>
       </div>
+      <FloatingContactSettings onToast={onToast} />
       <AnnouncementSettings onToast={onToast} />
     </>
   );
@@ -1244,6 +1295,7 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
   const [material, setMaterial] = useState<Material>('copper');
   const [nameTh, setNameTh] = useState('');
   const [nameEn, setNameEn] = useState('');
+  const [nameZh, setNameZh] = useState('');
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -1261,14 +1313,22 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
     setMaterial('copper');
     setNameTh('');
     setNameEn('');
+    setNameZh('');
     setPrice('');
   };
+
+  /** ชื่อภาษาที่ยังไม่ได้กรอก เช่น "อังกฤษ, จีน" · ครบแล้วคืนค่าว่าง */
+  const missingNames = (p: { name_en: string; name_zh?: string }): string =>
+    [!p.name_en.trim() && t('adminProd.langEn'), !p.name_zh?.trim() && t('adminProd.langZh')]
+      .filter(Boolean)
+      .join(', ');
 
   const startEdit = (p: Product) => {
     setEditing(p);
     setMaterial(p.material);
     setNameTh(p.name_th);
     setNameEn(p.name_en);
+    setNameZh(p.name_zh ?? '');
     setPrice('');
   };
 
@@ -1277,6 +1337,8 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
       onToast(t('adminProd.needName'));
       return;
     }
+    const missing = missingNames({ name_en: nameEn, name_zh: nameZh });
+    if (missing && !window.confirm(t('adminProd.confirmMissing', { langs: missing }))) return;
     setBusy(true);
     try {
       if (editing) {
@@ -1284,6 +1346,7 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
           material,
           name_th: nameTh.trim(),
           name_en: nameEn.trim(),
+          name_zh: nameZh.trim(),
         });
         onToast(t('adminProd.toastUpdated'));
       } else {
@@ -1297,6 +1360,7 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
           material,
           name_th: nameTh.trim(),
           name_en: nameEn.trim(),
+          name_zh: nameZh.trim(),
           price_per_kg: priceNum,
         });
         onToast(t('adminProd.toastAdded'));
@@ -1400,6 +1464,18 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
                           {productSubName(p, lang)}
                         </div>
                       )}
+                      {p.name_zh && lang === 'th' && (
+                        <div lang="zh" style={{ fontSize: 'calc(12px * var(--fs))', color: 'var(--ink-soft)' }}>
+                          {p.name_zh}
+                        </div>
+                      )}
+                      {missingNames(p) && (
+                        <div>
+                          <span className="badge badge-pending">
+                            {t('adminProd.missing', { langs: missingNames(p) })}
+                          </span>
+                        </div>
+                      )}
                     </td>
                     <td>{t(`material.${p.material}`)}</td>
                     <td>
@@ -1445,6 +1521,10 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
         <div className="field">
           <label htmlFor="prod-name-en">{t('adminProd.nameEnLabel')}</label>
           <input id="prod-name-en" value={nameEn} onChange={(e) => setNameEn(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="prod-name-zh">{t('adminProd.nameZhLabel')}</label>
+          <input id="prod-name-zh" value={nameZh} onChange={(e) => setNameZh(e.target.value)} />
         </div>
         {!editing && (
           <div className="field">
@@ -1747,11 +1827,68 @@ const PendingSummary = ({
   );
 };
 
+// ---------- แท็บคนออนไลน์ — จำนวนโชว์บนเมนูตลอด กดเข้ามาดูรายชื่อ ----------
+const ONLINE_POLL_MS = 20_000;
+
+const OnlineTab = ({ online }: { online: OnlineNow | null }) => {
+  const { t } = useI18n();
+  if (!online) return <div className="empty-state">{t('admin.loading')}</div>;
+  return (
+    <div className="card online-card">
+      <div className="online-counts">
+        <div>
+          <strong>{fmtNumber(online.guests)}</strong>
+          <span>{t('adminOnline.guests')}</span>
+        </div>
+        <div>
+          <strong>{fmtNumber(online.members.length)}</strong>
+          <span>{t('adminOnline.members')}</span>
+        </div>
+      </div>
+      <h3>{t('adminOnline.memberList')}</h3>
+      {online.members.length === 0 ? (
+        <p className="online-note">{t('adminOnline.noMembers')}</p>
+      ) : (
+        <ul className="online-members">
+          {online.members.map((m) => (
+            <li key={m.id}>
+              {m.name}
+              {m.role === 'agent' && <span className="badge badge-confirmed">{t('auth.agentRole')}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="online-note">{t('adminOnline.note')}</p>
+    </div>
+  );
+};
+
 const AdminPage = () => {
   const { t } = useI18n();
   const [tab, setTab] = useState<Tab>('users');
   const [toast, setToast] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [online, setOnline] = useState<OnlineNow | null>(null);
+
+  // จำนวนคนออนไลน์บนเมนู — อัปเดตเองทุก 20 วินาที (โหลดไม่ได้ = ไม่โชว์ตัวเลข ไม่ค้างเลขเก่า)
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      if (document.visibilityState !== 'visible') return;
+      dataService
+        .onlineNow()
+        .then((o) => !cancelled && setOnline(o))
+        .catch(() => !cancelled && setOnline(null));
+    };
+    load();
+    const timer = window.setInterval(load, ONLINE_POLL_MS);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, []);
 
   // ทุก action ในแท็บ (อนุมัติ/ยืนยัน/ฯลฯ) เด้ง toast + รีเฟรชแผงรอดำเนินการ
   const notify = useCallback((message: string) => {
@@ -1775,6 +1912,11 @@ const AdminPage = () => {
       <PendingSummary refreshKey={refresh} onNavigate={setTab} />
 
       <div className="admin-tabs">
+        <button type="button" className={tab === 'online' ? 'active' : ''} onClick={() => setTab('online')}>
+          <span className="online-dot" aria-hidden="true" />
+          {t('admin.tabOnline')}
+          {online && ` (${fmtNumber(online.total)})`}
+        </button>
         <button type="button" className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>
           {t('admin.tabUsers')}
         </button>
@@ -1807,6 +1949,7 @@ const AdminPage = () => {
         </button>
       </div>
 
+      {tab === 'online' && <OnlineTab online={online} />}
       {tab === 'users' && <PendingUsersTab onToast={notify} />}
       {tab === 'agents' && <AgentsTab onToast={notify} />}
       {tab === 'credit' && <CreditTab onToast={notify} />}

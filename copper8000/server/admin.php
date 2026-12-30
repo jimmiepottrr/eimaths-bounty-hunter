@@ -68,7 +68,7 @@ if ($method === 'GET') {
 
   if ($view === 'bookings') {
     $rows = pdo()->query(
-      'SELECT b.*, p.name_th AS product_name, p.name_en AS product_name_en, u.name AS user_name
+      'SELECT b.*, p.name_th AS product_name, p.name_en AS product_name_en, p.name_zh AS product_name_zh, u.name AS user_name
        FROM bookings b JOIN products p ON p.id = b.product_id JOIN users u ON u.id = b.user_id
        ORDER BY b.created_at DESC, b.id DESC LIMIT 1000'
     )->fetchAll();
@@ -338,15 +338,16 @@ if ($action === 'add_product') {
   $material = (string) ($body['material'] ?? '');
   $nameTh = trim((string) ($body['name_th'] ?? ''));
   $nameEn = trim((string) ($body['name_en'] ?? ''));
+  $nameZh = trim((string) ($body['name_zh'] ?? ''));
   $price = (float) ($body['price_per_kg'] ?? 0);
   if (!in_array($material, $materials, true)) json_err('ประเภทวัสดุไม่ถูกต้อง');
   if ($nameTh === '') json_err('กรุณากรอกชื่อสินค้า');
   if ($price <= 0) json_err('ราคาต้องมากกว่า 0');
   $maxSort = (int) pdo()->query('SELECT COALESCE(MAX(sort_order),0) FROM products')->fetchColumn();
   pdo()->prepare(
-    'INSERT INTO products (material, name_th, name_en, price_per_kg, prev_price_per_kg, high_of_day, low_of_day, sort_order, active)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)'
-  )->execute([$material, $nameTh, $nameEn, $price, $price, $price, $price, $maxSort + 1]);
+    'INSERT INTO products (material, name_th, name_en, name_zh, price_per_kg, prev_price_per_kg, high_of_day, low_of_day, sort_order, active)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)'
+  )->execute([$material, $nameTh, $nameEn, $nameZh, $price, $price, $price, $price, $maxSort + 1]);
   $newId = (int) pdo()->lastInsertId();
   audit_log('add_product', ['user' => $admin, 'entity' => 'product', 'entity_id' => $newId, 'detail' => ['material' => $material, 'name_th' => $nameTh, 'price_per_kg' => $price]]);
   json_out(['id' => $newId]);
@@ -357,16 +358,18 @@ if ($action === 'update_product') {
   $material = (string) ($body['material'] ?? '');
   $nameTh = trim((string) ($body['name_th'] ?? ''));
   $nameEn = trim((string) ($body['name_en'] ?? ''));
+  // หน้าเว็บรุ่นเก่าที่เปิดค้างไว้ไม่ส่ง name_zh มา → คงชื่อจีนเดิม ไม่ล้างทิ้ง
+  $nameZh = isset($body['name_zh']) ? trim((string) $body['name_zh']) : null;
   if (!in_array($material, $materials, true)) json_err('ประเภทวัสดุไม่ถูกต้อง');
   if ($nameTh === '') json_err('กรุณากรอกชื่อสินค้า');
-  $st = pdo()->prepare('UPDATE products SET material = ?, name_th = ?, name_en = ? WHERE id = ?');
-  $st->execute([$material, $nameTh, $nameEn, $productId]);
+  $st = pdo()->prepare('UPDATE products SET material = ?, name_th = ?, name_en = ?, name_zh = COALESCE(?, name_zh) WHERE id = ?');
+  $st->execute([$material, $nameTh, $nameEn, $nameZh, $productId]);
   if ($st->rowCount() === 0) {
     $chk = pdo()->prepare('SELECT id FROM products WHERE id = ?');
     $chk->execute([$productId]);
     if (!$chk->fetch()) json_err('ไม่พบสินค้า', 404);
   }
-  audit_log('update_product', ['user' => $admin, 'entity' => 'product', 'entity_id' => $productId, 'detail' => ['material' => $material, 'name_th' => $nameTh, 'name_en' => $nameEn]]);
+  audit_log('update_product', ['user' => $admin, 'entity' => 'product', 'entity_id' => $productId, 'detail' => ['material' => $material, 'name_th' => $nameTh, 'name_en' => $nameEn, 'name_zh' => $nameZh]]);
   json_out([]);
 }
 

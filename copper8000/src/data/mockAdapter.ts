@@ -19,6 +19,7 @@ import {
   type DataService,
   type LanguageInfo,
   type Material,
+  type OnlineNow,
   type Product,
   type Unit,
   type User,
@@ -76,7 +77,7 @@ const loadDb = (): Db => {
         dirty = true;
       }
       if (!db.settings) {
-        db.settings = { theme: 'gold', announcement: { ...DEMO_ANNOUNCEMENT }, booking_deposit: 0, default_credit: 0 };
+        db.settings = { theme: 'gold', announcement: { ...DEMO_ANNOUNCEMENT }, booking_deposit: 0, default_credit: 0, floating_contact: true };
         dirty = true;
       }
       if (!db.settings.announcement) {
@@ -124,7 +125,7 @@ const loadDb = (): Db => {
     bookings: [...SEED_BOOKINGS],
     sessions: {},
     languages: [...SEED_LANGUAGES],
-    settings: { theme: 'gold', announcement: { ...DEMO_ANNOUNCEMENT }, booking_deposit: 0, default_credit: 0 },
+    settings: { theme: 'gold', announcement: { ...DEMO_ANNOUNCEMENT }, booking_deposit: 0, default_credit: 0, floating_contact: true },
     audit: [],
     nextUserId: 100,
     nextBookingId: 100,
@@ -219,6 +220,17 @@ const agentStats = (db: Db, agentId: number): { customer_count: number; confirme
     .filter((b) => b.status === 'confirmed' && memberIds.includes(b.user_id))
     .reduce((s, b) => s + b.total_estimate, 0);
   return { customer_count: memberIds.length, confirmed_total };
+};
+
+const ONLINE_KEY = 'copper8000_online';
+const ONLINE_WINDOW_MS = 120_000;
+
+const loadOnline = (): Record<string, { user_id: number | null; at: number }> => {
+  try {
+    return JSON.parse(localStorage.getItem(ONLINE_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
 };
 
 export const mockAdapter: DataService = {
@@ -338,6 +350,7 @@ export const mockAdapter: DataService = {
       product_id,
       product_name: product.name_th,
       product_name_en: product.name_en,
+      product_name_zh: product.name_zh,
       quantity,
       unit: unit as Unit,
       price_at_booking: product.price_per_kg,
@@ -736,6 +749,7 @@ export const mockAdapter: DataService = {
       announcement: { ...s.announcement, text: { ...s.announcement.text } },
       booking_deposit: s.booking_deposit ?? 0,
       default_credit: s.default_credit ?? 0,
+      floating_contact: s.floating_contact ?? true,
     };
   },
 
@@ -746,6 +760,15 @@ export const mockAdapter: DataService = {
     if (!['gold', 'copper', 'silver'].includes(theme)) throw new ApiError('ธีมไม่ถูกต้อง', 400);
     db.settings.theme = theme;
     recordAudit(db, 'set_theme', { actor: admin, entity: 'settings', detail: { theme } });
+    saveDb(db);
+  },
+
+  async setFloatingContact(active): Promise<void> {
+    await delay();
+    const db = loadDb();
+    const admin = requireAdmin(db);
+    db.settings.floating_contact = active;
+    recordAudit(db, 'set_floating_contact', { actor: admin, entity: 'settings', detail: { active } });
     saveDb(db);
   },
 
@@ -789,7 +812,7 @@ export const mockAdapter: DataService = {
     return sortProducts(db.products);
   },
 
-  async addProduct({ material, name_th, name_en, price_per_kg }): Promise<void> {
+  async addProduct({ material, name_th, name_en, name_zh, price_per_kg }): Promise<void> {
     await delay();
     const db = loadDb();
     const admin = requireAdmin(db);
@@ -803,6 +826,7 @@ export const mockAdapter: DataService = {
       material,
       name_th: name_th.trim(),
       name_en: name_en.trim(),
+      name_zh: name_zh.trim(),
       price_per_kg,
       prev_price_per_kg: price_per_kg,
       high_of_day: price_per_kg,
@@ -815,7 +839,7 @@ export const mockAdapter: DataService = {
     saveDb(db);
   },
 
-  async updateProduct(product_id, { material, name_th, name_en }): Promise<void> {
+  async updateProduct(product_id, { material, name_th, name_en, name_zh }): Promise<void> {
     await delay();
     const db = loadDb();
     const admin = requireAdmin(db);
@@ -826,7 +850,8 @@ export const mockAdapter: DataService = {
     product.material = material;
     product.name_th = name_th.trim();
     product.name_en = name_en.trim();
-    recordAudit(db, 'update_product', { actor: admin, entity: 'product', entity_id: product_id, detail: { material, name_th: name_th.trim(), name_en: name_en.trim() } });
+    product.name_zh = name_zh.trim();
+    recordAudit(db, 'update_product', { actor: admin, entity: 'product', entity_id: product_id, detail: { material, name_th: name_th.trim(), name_en: name_en.trim(), name_zh: name_zh.trim() } });
     saveDb(db);
   },
 
@@ -896,5 +921,23 @@ export const mockAdapter: DataService = {
       per_page: perPage,
       actions,
     };
+  },
+
+  // โหมดสาธิต: เห็นเฉพาะคนที่ใช้เบราว์เซอร์เดียวกัน (เก็บแยกจาก db หลัก กันเขียนทับกัน)
+  async heartbeat(visitor_id): Promise<void> {
+    const db = loadDb();
+    const all = loadOnline();
+    all[visitor_id] = { user_id: (authToken && db.sessions[authToken]) || null, at: Date.now() };
+    localStorage.setItem(ONLINE_KEY, JSON.stringify(all));
+  },
+
+  async onlineNow(): Promise<OnlineNow> {
+    const db = loadDb();
+    requireAdmin(db);
+    const live = Object.values(loadOnline()).filter((v) => Date.now() - v.at <= ONLINE_WINDOW_MS);
+    const ids = new Set(live.map((v) => v.user_id));
+    const members = db.users.flatMap((u) => (ids.has(u.id) && u.role !== 'admin' ? [{ id: u.id, name: u.name, role: u.role }] : []));
+    const guests = live.filter((v) => v.user_id === null).length;
+    return { total: guests + members.length, guests, members };
   },
 };
