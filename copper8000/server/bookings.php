@@ -13,7 +13,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'GET') {
   $st = pdo()->prepare(
-    'SELECT b.*, p.name_th AS product_name, p.name_en AS product_name_en, u.name AS user_name
+    'SELECT b.*, p.name_th AS product_name, p.name_en AS product_name_en, p.name_zh AS product_name_zh, u.name AS user_name
      FROM bookings b JOIN products p ON p.id = b.product_id JOIN users u ON u.id = b.user_id
      WHERE b.user_id = ? ORDER BY b.created_at DESC, b.id DESC LIMIT 10'
   );
@@ -96,7 +96,7 @@ audit_log('create_booking', ['user' => $user, 'entity' => 'booking', 'entity_id'
 ]]);
 
 $st = pdo()->prepare(
-  'SELECT b.*, p.name_th AS product_name, p.name_en AS product_name_en, u.name AS user_name
+  'SELECT b.*, p.name_th AS product_name, p.name_en AS product_name_en, p.name_zh AS product_name_zh, u.name AS user_name
    FROM bookings b JOIN products p ON p.id = b.product_id JOIN users u ON u.id = b.user_id
    WHERE b.id = ?'
 );

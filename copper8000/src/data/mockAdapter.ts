@@ -350,6 +350,7 @@ export const mockAdapter: DataService = {
       product_id,
       product_name: product.name_th,
       product_name_en: product.name_en,
+      product_name_zh: product.name_zh,
       quantity,
       unit: unit as Unit,
       price_at_booking: product.price_per_kg,
@@ -811,7 +812,7 @@ export const mockAdapter: DataService = {
     return sortProducts(db.products);
   },
 
-  async addProduct({ material, name_th, name_en, price_per_kg }): Promise<void> {
+  async addProduct({ material, name_th, name_en, name_zh, price_per_kg }): Promise<void> {
     await delay();
     const db = loadDb();
     const admin = requireAdmin(db);
@@ -825,6 +826,7 @@ export const mockAdapter: DataService = {
       material,
       name_th: name_th.trim(),
       name_en: name_en.trim(),
+      name_zh: name_zh.trim(),
       price_per_kg,
       prev_price_per_kg: price_per_kg,
       high_of_day: price_per_kg,
@@ -837,7 +839,7 @@ export const mockAdapter: DataService = {
     saveDb(db);
   },
 
-  async updateProduct(product_id, { material, name_th, name_en }): Promise<void> {
+  async updateProduct(product_id, { material, name_th, name_en, name_zh }): Promise<void> {
     await delay();
     const db = loadDb();
     const admin = requireAdmin(db);
@@ -848,7 +850,8 @@ export const mockAdapter: DataService = {
     product.material = material;
     product.name_th = name_th.trim();
     product.name_en = name_en.trim();
-    recordAudit(db, 'update_product', { actor: admin, entity: 'product', entity_id: product_id, detail: { material, name_th: name_th.trim(), name_en: name_en.trim() } });
+    product.name_zh = name_zh.trim();
+    recordAudit(db, 'update_product', { actor: admin, entity: 'product', entity_id: product_id, detail: { material, name_th: name_th.trim(), name_en: name_en.trim(), name_zh: name_zh.trim() } });
     saveDb(db);
   },
 

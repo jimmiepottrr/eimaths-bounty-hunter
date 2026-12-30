@@ -149,16 +149,24 @@ export const useI18n = (): I18nContextValue => {
 
 export const useT = () => useI18n().t;
 
-/** ชื่อสินค้า: th ใช้ name_th, ภาษาอื่นใช้ name_en (fallback กลับหากันเอง) */
-export const productName = (p: { name_th: string; name_en: string }, lang: string): string =>
-  lang === 'th' ? p.name_th : p.name_en || p.name_th;
+type ProductNames = { name_th: string; name_en: string; name_zh?: string | null };
+
+/** ชื่อสินค้าตามภาษา: ไทย/อังกฤษ/จีนใช้ชื่อของตัวเอง · ไม่มีชื่อจีน → อังกฤษ → ไทย · ภาษาอื่นใช้อังกฤษ */
+export const productName = (p: ProductNames, lang: string): string => {
+  if (lang === 'th') return p.name_th;
+  return (lang === 'zh' && p.name_zh) || p.name_en || p.name_th;
+};
 
 /** ชื่อรอง: โชว์ชื่ออังกฤษเฉพาะตอนดูภาษาไทย — ภาษาอื่นไม่โชว์ (กันตัวไทยโผล่หน้า EN/中文) */
-export const productSubName = (p: { name_th: string; name_en: string }, lang: string): string =>
+export const productSubName = (p: ProductNames, lang: string): string =>
   lang === 'th' ? p.name_en : '';
 
-/** ชื่อสินค้าในรายการจอง (backend ส่งทั้ง product_name ไทย + product_name_en) */
+/** ชื่อสินค้าในรายการจอง (backend ส่งมาครบทั้งไทย/อังกฤษ/จีน) */
 export const bookingProductName = (
-  b: { product_name: string; product_name_en?: string | null },
+  b: { product_name: string; product_name_en?: string | null; product_name_zh?: string | null },
   lang: string,
-): string => (lang === 'th' ? b.product_name : b.product_name_en || b.product_name);
+): string =>
+  productName(
+    { name_th: b.product_name, name_en: b.product_name_en ?? '', name_zh: b.product_name_zh },
+    lang,
+  );

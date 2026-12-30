@@ -49,6 +49,7 @@ export type Product = {
   material: Material;
   name_th: string;
   name_en: string;
+  name_zh: string;
   price_per_kg: number;
   prev_price_per_kg: number;
   high_of_day: number;
@@ -69,6 +70,7 @@ export type Booking = {
   product_id: number;
   product_name: string;
   product_name_en?: string | null;
+  product_name_zh?: string | null;
   quantity: number;
   unit: Unit;
   price_at_booking: number; // บาท/กก. ณ เวลาจอง
@@ -252,11 +254,12 @@ export interface DataService {
     material: Material;
     name_th: string;
     name_en: string;
+    name_zh: string;
     price_per_kg: number;
   }): Promise<void>;
   updateProduct(
     product_id: number,
-    input: { material: Material; name_th: string; name_en: string },
+    input: { material: Material; name_th: string; name_en: string; name_zh: string },
   ): Promise<void>;
   setProductActive(product_id: number, active: boolean): Promise<void>;
   /** ลบถาวรได้เฉพาะสินค้าที่ไม่เคยถูกจอง — ถ้ามีประวัติให้ซ่อนแทน (เซิร์ฟเวอร์ตอบ 409) */

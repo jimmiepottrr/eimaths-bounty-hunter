@@ -1295,6 +1295,7 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
   const [material, setMaterial] = useState<Material>('copper');
   const [nameTh, setNameTh] = useState('');
   const [nameEn, setNameEn] = useState('');
+  const [nameZh, setNameZh] = useState('');
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -1312,14 +1313,22 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
     setMaterial('copper');
     setNameTh('');
     setNameEn('');
+    setNameZh('');
     setPrice('');
   };
+
+  /** ชื่อภาษาที่ยังไม่ได้กรอก เช่น "อังกฤษ, จีน" · ครบแล้วคืนค่าว่าง */
+  const missingNames = (p: { name_en: string; name_zh?: string }): string =>
+    [!p.name_en.trim() && t('adminProd.langEn'), !p.name_zh?.trim() && t('adminProd.langZh')]
+      .filter(Boolean)
+      .join(', ');
 
   const startEdit = (p: Product) => {
     setEditing(p);
     setMaterial(p.material);
     setNameTh(p.name_th);
     setNameEn(p.name_en);
+    setNameZh(p.name_zh ?? '');
     setPrice('');
   };
 
@@ -1328,6 +1337,8 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
       onToast(t('adminProd.needName'));
       return;
     }
+    const missing = missingNames({ name_en: nameEn, name_zh: nameZh });
+    if (missing && !window.confirm(t('adminProd.confirmMissing', { langs: missing }))) return;
     setBusy(true);
     try {
       if (editing) {
@@ -1335,6 +1346,7 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
           material,
           name_th: nameTh.trim(),
           name_en: nameEn.trim(),
+          name_zh: nameZh.trim(),
         });
         onToast(t('adminProd.toastUpdated'));
       } else {
@@ -1348,6 +1360,7 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
           material,
           name_th: nameTh.trim(),
           name_en: nameEn.trim(),
+          name_zh: nameZh.trim(),
           price_per_kg: priceNum,
         });
         onToast(t('adminProd.toastAdded'));
@@ -1451,6 +1464,18 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
                           {productSubName(p, lang)}
                         </div>
                       )}
+                      {p.name_zh && lang === 'th' && (
+                        <div lang="zh" style={{ fontSize: 'calc(12px * var(--fs))', color: 'var(--ink-soft)' }}>
+                          {p.name_zh}
+                        </div>
+                      )}
+                      {missingNames(p) && (
+                        <div>
+                          <span className="badge badge-pending">
+                            {t('adminProd.missing', { langs: missingNames(p) })}
+                          </span>
+                        </div>
+                      )}
                     </td>
                     <td>{t(`material.${p.material}`)}</td>
                     <td>
@@ -1496,6 +1521,10 @@ const ProductsManageTab = ({ onToast }: { onToast: (m: string) => void }) => {
         <div className="field">
           <label htmlFor="prod-name-en">{t('adminProd.nameEnLabel')}</label>
           <input id="prod-name-en" value={nameEn} onChange={(e) => setNameEn(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="prod-name-zh">{t('adminProd.nameZhLabel')}</label>
+          <input id="prod-name-zh" value={nameZh} onChange={(e) => setNameZh(e.target.value)} />
         </div>
         {!editing && (
           <div className="field">
